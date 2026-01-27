@@ -1,0 +1,27 @@
+# Go编译产物
+server
+*.exe
+*.dll
+*.so
+*.dylib
+bin/
+dist/
+
+# Node
+node_modules/
+
+# 日志
+*.log
+logs/
+
+# 临时文件
+tmp/
+temp/
+.DS_Store
+*.pid
+
+# 敏感配置
+.env
+*.local
+
+# Submodule会被Git自动管理

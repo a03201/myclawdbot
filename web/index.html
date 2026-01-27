@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clawd Bot Web Client</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 600px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .header .status {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .pair-screen {
+            padding: 40px;
+            text-align: center;
+        }
+
+        .pair-screen.hidden {
+            display: none;
+        }
+
+        .pair-screen h2 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .pair-screen p {
+            margin-bottom: 30px;
+            color: #666;
+            line-height: 1.6;
+        }
+
+        .code-input {
+            width: 100%;
+            padding: 15px;
+            font-size: 24px;
+            text-align: center;
+            letter-spacing: 8px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .code-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .chat-screen {
+            display: none;
+            height: 600px;
+            flex-direction: column;
+        }
+
+        .chat-screen.active {
+            display: flex;
+        }
+
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            display: flex;
+        }
+
+        .message.sent {
+            justify-content: flex-end;
+        }
+
+        .message.received {
+            justify-content: flex-start;
+        }
+
+        .message-bubble {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            word-wrap: break-word;
+        }
+
+        .message.sent .message-bubble {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message.received .message-bubble {
+            background: white;
+            color: #333;
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .message-time {
+            font-size: 11px;
+            opacity: 0.7;
+            margin-top: 4px;
+        }
+
+        .input-area {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #eee;
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-area input {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 25px;
+            font-size: 14px;
+        }
+
+        .input-area input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .input-area button {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .input-area button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .alert {
+            padding: 12px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .alert.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .alert.hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🦞 Clawd Bot</h1>
+            <div class="status" id="status">正在连接...</div>
+        </div>
+
+        <div class="pair-screen" id="pairScreen">
+            <h2>连接您的 Clawd Bot</h2>
+            <p>请在 Clawd Bot 中查看您的 8 位数字连接码，然后在下方输入该码以建立连接。</p>
+            <div class="alert hidden" id="pairAlert"></div>
+            <input type="text" class="code-input" id="codeInput" placeholder="12345678" maxlength="8">
+            <button class="btn" id="pairBtn" disabled>连接</button>
+        </div>
+
+        <div class="chat-screen" id="chatScreen">
+            <div class="messages" id="messages"></div>
+            <div class="input-area">
+                <input type="text" id="messageInput" placeholder="输入消息..." />
+                <button id="sendBtn">发送</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const WS_URL = `ws://${window.location.host}/ws`;
+        const API_URL = `/api/pair`;
+
+        let ws = null;
+        let clientId = null;
+        let isConnected = false;
+
+        const statusEl = document.getElementById('status');
+        const pairScreen = document.getElementById('pairScreen');
+        const chatScreen = document.getElementById('chatScreen');
+        const codeInput = document.getElementById('codeInput');
+        const pairBtn = document.getElementById('pairBtn');
+        const pairAlert = document.getElementById('pairAlert');
+        const messagesEl = document.getElementById('messages');
+        const messageInput = document.getElementById('messageInput');
+        const sendBtn = document.getElementById('sendBtn');
+
+        // Show alert
+        function showAlert(type, message) {
+            pairAlert.className = `alert ${type}`;
+            pairAlert.textContent = message;
+            pairAlert.classList.remove('hidden');
+            setTimeout(() => {
+                pairAlert.classList.add('hidden');
+            }, 5000);
+        }
+
+        // Update status
+        function updateStatus(text, connected = false) {
+            statusEl.textContent = text;
+            isConnected = connected;
+            if (connected) {
+                statusEl.style.color = '#4ade80';
+            } else {
+                statusEl.style.color = 'white';
+            }
+        }
+
+        // Connect WebSocket
+        function connect() {
+            ws = new WebSocket(WS_URL);
+
+            ws.onopen = () => {
+                updateStatus('已连接服务器，请输入配对码', true);
+                pairBtn.disabled = false;
+            };
+
+            ws.onmessage = (event) => {
+                try {
+                    const msg = JSON.parse(event.data);
+                    // Save client ID from server
+                    if (msg.type === 'connected' && msg.client_id) {
+                        clientId = msg.client_id;
+                        console.log('Received client ID:', clientId);
+                    } else {
+                        handleMessage(msg);
+                    }
+                } catch (e) {
+                    console.error('Failed to parse message:', e);
+                }
+            };
+
+            ws.onclose = () => {
+                updateStatus('连接已断开');
+                pairBtn.disabled = true;
+                setTimeout(() => {
+                    if (!isConnected) {
+                        connect();
+                    }
+                }, 3000);
+            };
+
+            ws.onerror = (error) => {
+                console.error('WebSocket error:', error);
+                updateStatus('连接错误');
+            };
+        }
+
+        // Handle incoming message
+        function handleMessage(msg) {
+            console.log('Received message:', msg);
+
+            switch (msg.type) {
+                case 'status':
+                    if (msg.status === 'paired') {
+                        updateStatus('已配对 ✓', true);
+                        pairScreen.classList.add('hidden');
+                        chatScreen.classList.add('active');
+                        showAlert('success', '成功连接到 Clawd Bot！');
+                    } else if (msg.status === 'disconnected') {
+                        updateStatus('Bot 已断开连接');
+                        chatScreen.classList.remove('active');
+                        pairScreen.classList.remove('hidden');
+                        showAlert('error', 'Bot 已断开连接');
+                    }
+                    break;
+                case 'chat':
+                case 'response':  // Bot回复消息
+                    addMessage(msg.text, 'received');
+                    break;
+                case 'error':
+                    showAlert('error', msg.message || '发生错误');
+                    break;
+            }
+        }
+
+        // Add message to chat
+        function addMessage(text, type) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `message ${type}`;
+
+            const bubble = document.createElement('div');
+            bubble.className = 'message-bubble';
+            // 使用innerHTML来渲染HTML内容
+            bubble.innerHTML = text;
+
+            const time = document.createElement('div');
+            time.className = 'message-time';
+            time.textContent = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+
+            msgDiv.appendChild(bubble);
+            msgDiv.appendChild(time);
+            messagesEl.appendChild(msgDiv);
+            messagesEl.scrollTop = messagesEl.scrollHeight;
+        }
+
+        // Send message
+        function sendMessage() {
+            const text = messageInput.value.trim();
+            if (!text) return;
+
+            const msg = {
+                type: 'chat',
+                text: text,
+                timestamp: Date.now()
+            };
+
+            ws.send(JSON.stringify(msg));
+            addMessage(text, 'sent');
+            messageInput.value = '';
+        }
+
+        // Pair with bot
+        async function pair() {
+            const code = codeInput.value.trim();
+            if (code.length !== 8) {
+                showAlert('error', '请输入 8 位数字配对码');
+                return;
+            }
+
+            // Check if client ID is set
+            if (clientId === null) {
+                showAlert('error', '未连接到服务器，请刷新页面重试');
+                console.error('Client ID is null:', clientId);
+                return;
+            }
+
+            pairBtn.disabled = true;
+            pairBtn.textContent = '连接中...';
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        client_id: clientId,
+                        code: code
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.status === 'success') {
+                    showAlert('success', '配对成功！');
+                } else {
+                    showAlert('error', result.message || '配对失败');
+                    pairBtn.disabled = false;
+                }
+            } catch (error) {
+                console.error('Pair error:', error);
+                showAlert('error', '网络错误: ' + error.message);
+                pairBtn.disabled = false;
+            }
+
+            pairBtn.textContent = '连接';
+        }
+
+        // Event listeners
+        pairBtn.addEventListener('click', pair);
+        sendBtn.addEventListener('click', sendMessage);
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+        codeInput.addEventListener('input', (e) => {
+            e.target.value = e.target.value.replace(/\D/g, '');
+        });
+        codeInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') pair();
+        });
+
+        // Initialize
+        connect();
+    </script>
+</body>
+</html>

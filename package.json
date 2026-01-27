@@ -1,0 +1,27 @@
+{
+  "name": "myclawdbot",
+  "version": "1.0.0",
+  "description": "Go WebSocket Server for Clawd Bot - 中国用户的高性能替代方案",
+  "main": "test-bot.js",
+  "scripts": {
+    "start": "./start.sh",
+    "build": "GO111MODULE=on go build -o bin/server cmd/server/main.go",
+    "test-bot": "node test-bot.js"
+  },
+  "keywords": [
+    "clawdbot",
+    "websocket",
+    "go",
+    "bot",
+    "ai",
+    "im"
+  ],
+  "author": "liuxin",
+  "license": "MIT",
+  "devDependencies": {
+    "ws": "^8.19.0"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  }
+}
