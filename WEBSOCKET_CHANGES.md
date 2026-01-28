@@ -73,12 +73,50 @@ api: "openai-completions",
 }
 ```
 
-### 2. MiniMax API Key
-**文件**: `/Users/liuxin/work/myclawdbot/clawdbot/.env`
-**内容**:
+### 2. MiniMax API Key 配置详解
+
+**文件位置**: `/Users/liuxin/work/myclawdbot/clawdbot/.env`
+
+**文件内容**:
 ```bash
+# MiniMax API配置
 MINIMAX_API_KEY=sk-cp-zlJgxfQo8ng6DiQQEPdY6BiJTkWIFZTv9gnBrgohCpDP_5wZ1RjQHmsdOgCkdQoZh3N3_6tPvWhOx4wMSlTgSNXodZ5zNstBN9IWzD9RluJieJ92jCC-WEk
 ```
+
+**🔑 API Key 读取流程**:
+
+1. **脚本加载环境变量** (`scripts/start-bot.sh`)
+   ```bash
+   # 加载 .env 文件
+   if [ -f .env ]; then
+       echo "加载 .env 文件..."
+       export $(grep -v '^#' .env | xargs)
+   fi
+   # 结果：MINIMAX_API_KEY 环境变量被设置
+   ```
+
+2. **代码读取环境变量** (`src/agents/models-config.providers.ts`)
+   ```typescript
+   const minimaxKey =
+     resolveEnvApiKeyVarName("minimax");  // 读取 MINIMAX_API_KEY 环境变量
+   ```
+
+3. **models.json 配置** (`~/.clawdbot/agents/main/agent/models.json`)
+   ```json
+   {
+     "providers": {
+       "minimax": {
+         "apiKey": "MINIMAX_API_KEY"  // 指向环境变量
+       }
+     }
+   }
+   ```
+
+**⚠️ 重要提示**:
+- `.env` 文件包含敏感信息，**不会被提交到 git**
+- 本地配置文件，仅在运行时加载
+- 如果 API key 失效，只需更新 `.env` 文件
+- 确保 `.env` 文件权限安全（建议 `chmod 600 .env`）
 
 ### 3. 启动脚本
 **文件**: `/Users/liuxin/work/myclawdbot/scripts/start-bot.sh`
