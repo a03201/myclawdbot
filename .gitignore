@@ -1,5 +1,5 @@
 # Go编译产物
-server
+/server
 *.exe
 *.dll
 *.so
