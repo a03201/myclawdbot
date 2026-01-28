@@ -1,8 +1,8 @@
 diff --git a/src/telegram/monitor.ts b/src/telegram/monitor.ts
-index 5247c2af3..d587abd16 100644
+index 5247c2af3..0a2919a63 100644
 --- a/src/telegram/monitor.ts
 +++ b/src/telegram/monitor.ts
-@@ -13,6 +13,205 @@ import { isRecoverableTelegramNetworkError } from "./network-errors.js";
+@@ -13,6 +13,234 @@ import { isRecoverableTelegramNetworkError } from "./network-errors.js";
  import { makeProxyFetch } from "./proxy.js";
  import { readTelegramUpdateOffset, writeTelegramUpdateOffset } from "./update-offset-store.js";
  import { startTelegramWebhook } from "./webhook.js";
@@ -100,6 +100,35 @@ index 5247c2af3..d587abd16 100644
 +    } catch (err) {
 +      runtime.error?.(`[Telegram WebSocket] Failed to send photo: ${String(err)}`);
 +    }
++  };
++
++  // 拦截其他Telegram API调用，在WebSocket模式下静默成功
++  const interceptAndIgnore = async (apiName: string) => {
++    runtime.log?.(`[Telegram WebSocket] Ignored API call: ${apiName} (WebSocket mode)`);
++    return {};
++  };
++
++  // 拦截setMyCommands
++  opts.bot.api.setMyCommands = async (...args: any[]) => interceptAndIgnore('setMyCommands');
++
++  // 拦截sendChatAction
++  opts.bot.api.sendChatAction = async (...args: any[]) => interceptAndIgnore('sendChatAction');
++
++  // 拦截deleteMyCommands
++  opts.bot.api.deleteMyCommands = async (...args: any[]) => interceptAndIgnore('deleteMyCommands');
++
++  // 拦截getMe
++  opts.bot.api.getMe = async (...args: any[]) => {
++    runtime.log?.(`[Telegram WebSocket] Intercepted getMe, returning bot info`);
++    return {
++      id: 123456789,
++      is_bot: true,
++      first_name: "Clawd Bot",
++      username: "clawdbot_web",
++      can_join_groups: true,
++      can_read_all_group_messages: false,
++      supports_inline_queries: false,
++    };
 +  };
 +
 +  const connect = async (): Promise<void> => {
@@ -208,7 +237,7 @@ index 5247c2af3..d587abd16 100644
  
  export type MonitorTelegramOpts = {
    token?: string;
-@@ -21,6 +220,8 @@ export type MonitorTelegramOpts = {
+@@ -21,6 +249,8 @@ export type MonitorTelegramOpts = {
    runtime?: RuntimeEnv;
    abortSignal?: AbortSignal;
    useWebhook?: boolean;
@@ -217,7 +246,7 @@ index 5247c2af3..d587abd16 100644
    webhookPath?: string;
    webhookPort?: number;
    webhookSecret?: string;
-@@ -109,6 +310,9 @@ export async function monitorTelegramProvider(opts: MonitorTelegramOpts = {}) {
+@@ -109,6 +339,9 @@ export async function monitorTelegramProvider(opts: MonitorTelegramOpts = {}) {
      }
    };
  
@@ -227,7 +256,7 @@ index 5247c2af3..d587abd16 100644
    const bot = createTelegramBot({
      token,
      runtime: opts.runtime,
-@@ -119,8 +323,23 @@ export async function monitorTelegramProvider(opts: MonitorTelegramOpts = {}) {
+@@ -119,8 +352,23 @@ export async function monitorTelegramProvider(opts: MonitorTelegramOpts = {}) {
        lastUpdateId,
        onUpdateId: persistUpdateId,
      },
@@ -251,7 +280,7 @@ index 5247c2af3..d587abd16 100644
    if (opts.useWebhook) {
      await startTelegramWebhook({
        token,
-@@ -137,6 +356,21 @@ export async function monitorTelegramProvider(opts: MonitorTelegramOpts = {}) {
+@@ -137,6 +385,21 @@ export async function monitorTelegramProvider(opts: MonitorTelegramOpts = {}) {
      return;
    }
  
