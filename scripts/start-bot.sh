@@ -3,9 +3,12 @@
 
 # 切换到Node 22
 echo "切换到Node 22..."
+export NVM_DIR="$HOME/.nvm"
+[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
 nvm use 22
 
-cd "$(dirname "$0")/../clawdbot"
+# 切换到真正的clawdbot目录（不是submodule）
+cd /Users/liuxin/work/clawdbot
 
 echo "=========================================="
 echo "启动Clawd Bot (Gateway模式)"
@@ -23,7 +26,10 @@ export TELEGRAM_USE_WEBSOCKET=true
 export TELEGRAM_WS_URL=ws://localhost:8081/bot
 
 echo "正在编译Bot（如果需要）..."
-npm run build > /dev/null 2>&1
+if ! npm run build; then
+    echo "❌ 编译失败，请检查错误"
+    exit 1
+fi
 
 echo "正在启动Bot..."
 npm run clawdbot gateway 2>&1 | tee /tmp/clawdbot-final.log &

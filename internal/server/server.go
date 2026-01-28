@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"net"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
@@ -23,14 +25,16 @@ const (
 
 // Client represents a WebSocket client connection
 type Client struct {
-	ID       int
-	Type     string // "bot" or "web"
-	Code     string // Auth code (only for bots)
-	Conn     *websocket.Conn
-	Send     chan []byte
-	Server   *Server
-	Paired   bool
-	PairedID int
+	ID         int
+	Type       string // "bot" or "web"
+	Code       string // Auth code (only for bots)
+	Conn       *websocket.Conn
+	Send       chan []byte
+	Server     *Server
+	Paired     bool
+	PairedID   int
+	RemoteAddr string // Client IP:port
+	UserAgent  string // Client User-Agent
 }
 
 // Server represents the WebSocket server
@@ -67,7 +71,16 @@ func (s *Server) Run() {
 		case client := <-s.register:
 			s.mu.Lock()
 			s.clients[client.ID] = client
-			log.Printf("[SERVER] Client #%d registered (type: %s)", client.ID, client.Type)
+
+			// Extract IP from RemoteAddr
+			clientIP := extractIP(client.RemoteAddr)
+
+			// Log client info
+			if client.Type == "bot" {
+				log.Printf("[SERVER] 🤖 Bot #%d registered from %s (IP: %s)", client.ID, client.RemoteAddr, clientIP)
+			} else {
+				log.Printf("[SERVER] 💻 Web client #%d registered from %s (IP: %s)", client.ID, client.RemoteAddr, clientIP)
+			}
 			s.mu.Unlock()
 
 			// If bot, generate auth code
@@ -82,6 +95,7 @@ func (s *Server) Run() {
 					"type":   MessageTypeAuth,
 					"code":   code,
 					"bot_id": client.ID,
+					"ip":     clientIP,
 					"message": "Your auth code",
 				}
 				client.Send <- encodeJSON(msg)
@@ -151,12 +165,23 @@ func (s *Server) handleConnection(w http.ResponseWriter, r *http.Request, client
 	s.nextID++
 	s.mu.Unlock()
 
+	// Get client information
+	remoteAddr := r.RemoteAddr
+	userAgent := r.Header.Get("User-Agent")
+
+	// Shorten user agent if too long
+	if len(userAgent) > 100 {
+		userAgent = userAgent[:100] + "..."
+	}
+
 	client := &Client{
-		ID:     clientID,
-		Type:   clientType,
-		Conn:   conn,
-		Send:   make(chan []byte, 256),
-		Server: s,
+		ID:         clientID,
+		Type:       clientType,
+		Conn:       conn,
+		Send:       make(chan []byte, 256),
+		Server:     s,
+		RemoteAddr: remoteAddr,
+		UserAgent:  userAgent,
 	}
 
 	s.register <- client
@@ -205,10 +230,14 @@ func (s *Server) PairClient(webClientID int, code string) bool {
 	botClient.PairedID = webClientID
 
 	// Notify both
+	// Extract Bot IP for display
+	botIP := extractIP(botClient.RemoteAddr)
+
 	successMsg := map[string]interface{}{
 		"type":    MessageTypeStatus,
 		"status":  "paired",
 		"message": "Successfully paired",
+		"bot_ip":  botIP,
 	}
 
 	webClient.Send <- encodeJSON(successMsg)
@@ -322,6 +351,24 @@ func generateCode() string {
 	rand.Read(b)
 	code := fmt.Sprintf("%08d", (uint32(b[0])<<24|uint32(b[1])<<16|uint32(b[2])<<8|uint32(b[3]))%100000000)
 	return code
+}
+
+// extractIP 从 RemoteAddr 中提取 IP 地址
+// 支持 IPv4 (127.0.0.1:12345) 和 IPv6 ([::1]:8081 或 [2001:db8::1]:12345)
+func extractIP(remoteAddr string) string {
+	// 使用标准库解析 host:port
+	host, _, err := net.SplitHostPort(remoteAddr)
+	if err != nil {
+		// 如果解析失败，返回原始地址
+		return remoteAddr
+	}
+
+	// 如果是IPv6地址且包含在[]中，去掉方括号
+	if strings.HasPrefix(host, "[") && strings.HasSuffix(host, "]") {
+		return host[1 : len(host)-1]
+	}
+
+	return host
 }
 
 func encodeJSON(msg map[string]interface{}) []byte {
