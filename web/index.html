@@ -312,9 +312,9 @@
         function saveAuthCode(code) {
             try {
                 localStorage.setItem(STORAGE_KEY, code);
-                console.log('Auth code saved:', code);
+                console.log('✅ Auth code saved to localStorage:', code);
             } catch (e) {
-                console.error('Failed to save auth code:', e);
+                console.error('❌ Failed to save auth code:', e);
             }
         }
 
@@ -322,10 +322,14 @@
         function loadAuthCode() {
             try {
                 const code = localStorage.getItem(STORAGE_KEY);
-                console.log('Loaded saved auth code:', code);
+                if (code) {
+                    console.log('✅ Found saved auth code in localStorage:', code);
+                } else {
+                    console.log('ℹ️ No saved auth code found in localStorage');
+                }
                 return code;
             } catch (e) {
-                console.error('Failed to load auth code:', e);
+                console.error('❌ Failed to load auth code:', e);
                 return null;
             }
         }
@@ -438,9 +442,10 @@
                         logoutBtn.classList.remove('hidden');
                         showAlert('success', '成功连接到 Clawd Bot！');
 
-                        // Save auth code if it was entered manually
-                        if (codeInput.value && !savedCode) {
+                        // Always save auth code on successful pairing
+                        if (codeInput.value) {
                             saveAuthCode(codeInput.value);
+                            console.log('Auth code saved to localStorage:', codeInput.value);
                         }
                     } else if (msg.status === 'disconnected') {
                         updateStatus('Bot 已断开连接');
