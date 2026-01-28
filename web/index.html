@@ -46,6 +46,31 @@
             opacity: 0.9;
         }
 
+        .header-actions {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+        }
+
+        .logout-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+
+        .logout-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .logout-btn.hidden {
+            display: none;
+        }
+
         .pair-screen {
             padding: 40px;
             text-align: center;
@@ -230,6 +255,9 @@
         <div class="header">
             <h1>🦞 Clawd Bot</h1>
             <div class="status" id="status">正在连接...</div>
+            <div class="header-actions">
+                <button class="logout-btn hidden" id="logoutBtn">断开连接</button>
+            </div>
         </div>
 
         <div class="pair-screen" id="pairScreen">
@@ -252,10 +280,12 @@
     <script>
         const WS_URL = `ws://${window.location.host}/ws`;
         const API_URL = `/api/pair`;
+        const STORAGE_KEY = 'clawdbot_auth_code';
 
         let ws = null;
         let clientId = null;
         let isConnected = false;
+        let savedCode = null;
 
         const statusEl = document.getElementById('status');
         const pairScreen = document.getElementById('pairScreen');
@@ -266,6 +296,7 @@
         const messagesEl = document.getElementById('messages');
         const messageInput = document.getElementById('messageInput');
         const sendBtn = document.getElementById('sendBtn');
+        const logoutBtn = document.getElementById('logoutBtn');
 
         // Show alert
         function showAlert(type, message) {
@@ -275,6 +306,61 @@
             setTimeout(() => {
                 pairAlert.classList.add('hidden');
             }, 5000);
+        }
+
+        // Save auth code to localStorage
+        function saveAuthCode(code) {
+            try {
+                localStorage.setItem(STORAGE_KEY, code);
+                console.log('Auth code saved:', code);
+            } catch (e) {
+                console.error('Failed to save auth code:', e);
+            }
+        }
+
+        // Load auth code from localStorage
+        function loadAuthCode() {
+            try {
+                const code = localStorage.getItem(STORAGE_KEY);
+                console.log('Loaded saved auth code:', code);
+                return code;
+            } catch (e) {
+                console.error('Failed to load auth code:', e);
+                return null;
+            }
+        }
+
+        // Clear auth code from localStorage
+        function clearAuthCode() {
+            try {
+                localStorage.removeItem(STORAGE_KEY);
+                console.log('Auth code cleared');
+            } catch (e) {
+                console.error('Failed to clear auth code:', e);
+            }
+        }
+
+        // Disconnect and clear saved code
+        function disconnect() {
+            // Clear saved code
+            clearAuthCode();
+
+            // Close WebSocket
+            if (ws) {
+                ws.close();
+            }
+
+            // Reset UI
+            chatScreen.classList.remove('active');
+            pairScreen.classList.remove('hidden');
+            logoutBtn.classList.add('hidden');
+            codeInput.value = '';
+            updateStatus('已断开连接');
+
+            // Reconnect after a delay
+            setTimeout(() => {
+                connect();
+            }, 1000);
         }
 
         // Update status
@@ -295,6 +381,17 @@
             ws.onopen = () => {
                 updateStatus('已连接服务器，请输入配对码', true);
                 pairBtn.disabled = false;
+
+                // Check for saved auth code
+                savedCode = loadAuthCode();
+                if (savedCode) {
+                    console.log('Found saved auth code, auto-filling...');
+                    codeInput.value = savedCode;
+                    // Auto-pair after a short delay
+                    setTimeout(() => {
+                        pair();
+                    }, 500);
+                }
             };
 
             ws.onmessage = (event) => {
@@ -338,11 +435,18 @@
                         updateStatus('已配对 ✓', true);
                         pairScreen.classList.add('hidden');
                         chatScreen.classList.add('active');
+                        logoutBtn.classList.remove('hidden');
                         showAlert('success', '成功连接到 Clawd Bot！');
+
+                        // Save auth code if it was entered manually
+                        if (codeInput.value && !savedCode) {
+                            saveAuthCode(codeInput.value);
+                        }
                     } else if (msg.status === 'disconnected') {
                         updateStatus('Bot 已断开连接');
                         chatScreen.classList.remove('active');
                         pairScreen.classList.remove('hidden');
+                        logoutBtn.classList.add('hidden');
                         showAlert('error', 'Bot 已断开连接');
                     }
                     break;
@@ -442,6 +546,7 @@
         // Event listeners
         pairBtn.addEventListener('click', pair);
         sendBtn.addEventListener('click', sendMessage);
+        logoutBtn.addEventListener('click', disconnect);
         messageInput.addEventListener('keypress', (e) => {
             if (e.key === 'Enter') sendMessage();
         });
