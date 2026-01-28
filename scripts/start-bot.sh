@@ -7,8 +7,20 @@ export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
 nvm use 22
 
-# 切换到真正的clawdbot目录（不是submodule）
-cd /Users/liuxin/work/clawdbot
+# 获取脚本所在目录的父目录（项目根目录）
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
+CLAWDBOT_DIR="$PROJECT_DIR/clawdbot"
+
+# 检查clawdbot目录是否存在
+if [ ! -d "$CLAWDBOT_DIR" ]; then
+    echo "❌ 错误: 找不到 clawdbot 目录: $CLAWDBOT_DIR"
+    exit 1
+fi
+
+# 切换到clawdbot目录
+echo "切换到clawdbot目录: $CLAWDBOT_DIR"
+cd "$CLAWDBOT_DIR"
 
 echo "=========================================="
 echo "启动Clawd Bot (Gateway模式)"
@@ -23,7 +35,13 @@ fi
 
 # 设置环境变量
 export TELEGRAM_USE_WEBSOCKET=true
-export TELEGRAM_WS_URL=ws://localhost:8081/bot
+export TELEGRAM_WS_URL=ws://gas.ipfsalbum.com/bot
+
+# 加载 .env 文件
+if [ -f .env ]; then
+    echo "加载 .env 文件..."
+    export $(grep -v '^#' .env | xargs)
+fi
 
 echo "正在编译Bot（如果需要）..."
 if ! npm run build; then

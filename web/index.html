@@ -333,7 +333,7 @@
     </div>
 
     <script>
-        const WS_URL = `ws://${window.location.host}/ws`;
+        const WS_URL = `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}/ws`;
         const API_URL = `/api/pair`;
         const STORAGE_KEY = 'clawdbot_auth_code';
 
