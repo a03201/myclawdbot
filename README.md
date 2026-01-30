@@ -9,11 +9,12 @@ MyClawdBot 是一个用 Go 语言开发的即时通讯服务器，用于替代 C
 ### 核心特性
 
 - ✅ **简单配对**：8 位数字凭证，输入即可连接
+- ✅ **固定认证码**：Bot 基于 Bot ID 生成固定认证码，重启后保持不变
 - ✅ **WebSocket 通信**：实时双向消息传输
-- ✅ **Web 客户端**：打开浏览器即可使用
+- ✅ **Web 客户端**：打开浏览器即可使用，支持移动端
 - ✅ **高性能**：Go 语言实现，轻量快速
 - ✅ **安全可靠**：点对点配对，消息加密传输
-- ✅ **易于集成**：提供 TypeScript/JavaScript 适配器
+- ✅ **易于部署**：提供自动化部署脚本，一键部署 Bot
 
 ## 架构设计
 
@@ -35,17 +36,20 @@ MyClawdBot 是一个用 Go 语言开发的即时通讯服务器，用于替代 C
 
 1. **启动 Go 服务器**
    ```bash
-   go run cmd/server/main.go -port 8080
+   go run cmd/server/main.go -port 80
    ```
 
 2. **Clawd Bot 连接**
-   - 连接到 `ws://localhost:8080/bot`
-   - 自动获得 8 位数字凭证（如：`12345678`）
+   - 连接到 `ws://hd.ipfsalbum.com/bot`
+   - Bot 首次启动时生成唯一 Bot ID（保存在 `~/.clawdbot-bot-id`）
+   - 服务器基于 Bot ID 生成固定 8 位认证码
+   - 认证码保存在 `~/认证码.XXXXXXXX.txt`
 
 3. **Web 客户端配对**
-   - 打开浏览器访问 `http://localhost:8080`
-   - 输入 8 位数字凭证
+   - 打开浏览器访问 `https://gas.ipfsalbum.com`
+   - 输入 8 位数字认证码
    - 配对成功后即可双向通讯
+   - 认证码会显示在页面顶部，方便下次使用
 
 ## 快速开始
 
