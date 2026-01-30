@@ -3,7 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Clawd Bot Web Client</title>
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>Clawd Bot v1738262110</title>
     <style>
         * {
             margin: 0;
@@ -22,27 +25,48 @@
 
         .container {
             width: 90%;
-            max-width: 600px;
+            max-width: 450px;
+            height: 95vh;
             background: white;
-            border-radius: 20px;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            border-radius: 0;
+            box-shadow: none;
             overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 手机适配：窗口更大，接近屏幕大小 */
+        @media (max-width: 600px) {
+            .container {
+                width: 95%;
+                max-width: 95%;
+                height: 98vh;
+            }
+        }
+
+        /* 手机适配：确保不超出屏幕 */
+        @media (max-height: 700px) {
+            .container {
+                max-height: 100vh;
+                border-radius: 0;
+            }
         }
 
         .header {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
-            padding: 20px;
+            padding: 15px;
             text-align: center;
+            flex-shrink: 0;
         }
 
         .header h1 {
-            font-size: 24px;
-            margin-bottom: 5px;
+            font-size: 20px;
+            margin-bottom: 3px;
         }
 
         .header .status {
-            font-size: 14px;
+            font-size: 12px;
             opacity: 0.9;
         }
 
@@ -72,8 +96,10 @@
         }
 
         .pair-screen {
-            padding: 40px;
+            padding: 20px;
             text-align: center;
+            flex: 1;
+            overflow-y: auto;
         }
 
         .pair-screen.hidden {
@@ -81,25 +107,27 @@
         }
 
         .pair-screen h2 {
-            margin-bottom: 20px;
+            margin-bottom: 15px;
             color: #333;
+            font-size: 18px;
         }
 
         .pair-screen p {
-            margin-bottom: 30px;
+            margin-bottom: 20px;
             color: #666;
-            line-height: 1.6;
+            line-height: 1.5;
+            font-size: 14px;
         }
 
         .code-input {
             width: 100%;
-            padding: 15px;
-            font-size: 24px;
+            padding: 12px;
+            font-size: 20px;
             text-align: center;
-            letter-spacing: 8px;
+            letter-spacing: 6px;
             border: 2px solid #ddd;
-            border-radius: 10px;
-            margin-bottom: 20px;
+            border-radius: 8px;
+            margin-bottom: 15px;
             font-family: 'Courier New', monospace;
         }
 
@@ -110,12 +138,12 @@
 
         .btn {
             width: 100%;
-            padding: 15px;
+            padding: 12px;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
             border: none;
-            border-radius: 10px;
-            font-size: 16px;
+            border-radius: 8px;
+            font-size: 15px;
             font-weight: bold;
             cursor: pointer;
             transition: transform 0.2s;
@@ -136,8 +164,11 @@
 
         .chat-screen {
             display: none;
-            height: 600px;
             flex-direction: column;
+            flex: 1;
+            min-height: 0;
+            overflow: hidden;
+            position: relative;
         }
 
         .chat-screen.active {
@@ -145,10 +176,13 @@
         }
 
         .messages {
-            flex: 1;
+            flex-grow: 1;
             overflow-y: auto;
-            padding: 20px;
+            padding: 15px;
+            padding-bottom: 75px;  /* 为底部输入框留出空间 */
             background: #f5f5f5;
+            display: flex;
+            flex-direction: column-reverse;  /* 反转显示顺序 */
         }
 
         .message {
@@ -197,6 +231,11 @@
             padding: 10px 20px;
             font-size: 13px;
             color: #666;
+            position: absolute;
+            bottom: 70px;
+            left: 0;
+            right: 0;
+            background: #f5f5f5;
         }
 
         .typing-indicator.active {
@@ -238,18 +277,22 @@
         }
 
         .input-area {
-            padding: 20px;
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 12px 15px;
             background: white;
             border-top: 1px solid #eee;
             display: flex;
-            gap: 10px;
+            gap: 8px;
         }
 
         .input-area input {
             flex: 1;
-            padding: 12px;
+            padding: 10px;
             border: 2px solid #ddd;
-            border-radius: 25px;
+            border-radius: 20px;
             font-size: 14px;
         }
 
@@ -259,12 +302,13 @@
         }
 
         .input-area button {
-            padding: 12px 24px;
+            padding: 10px 20px;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
             border: none;
-            border-radius: 25px;
+            border-radius: 20px;
             font-weight: bold;
+            font-size: 14px;
             cursor: pointer;
         }
 
@@ -309,7 +353,8 @@
 
         <div class="pair-screen" id="pairScreen">
             <h2>连接您的 Clawd Bot</h2>
-            <p>请在 Clawd Bot 中查看您的 8 位数字连接码，然后在下方输入该码以建立连接。</p>
+            <p style="margin-bottom: 15px; font-size: 13px;">请在下方输入 8 位认证码</p>
+
             <div class="alert hidden" id="pairAlert"></div>
             <input type="text" class="code-input" id="codeInput" placeholder="12345678" maxlength="8">
             <button class="btn" id="pairBtn" disabled>连接</button>
@@ -464,6 +509,24 @@
             }
         }
 
+        // Fetch current auth code from server
+        async function fetchAuthCode() {
+            try {
+                const response = await fetch('/api/auth-code');
+                const result = await response.json();
+
+                if (result.status === 'success') {
+                    // 在 status 位置显示认证码
+                    updateStatus('已配对 ✓ (认证码: ' + result.code + ')', true);
+                    console.log('✅ Current auth code:', result.code);
+                } else {
+                    console.log('ℹ️ No bot connected:', result.message);
+                }
+            } catch (error) {
+                console.error('❌ Failed to fetch auth code:', error);
+            }
+        }
+
         // Connect WebSocket
         function connect() {
             ws = new WebSocket(WS_URL);
@@ -471,6 +534,9 @@
             ws.onopen = () => {
                 updateStatus('已连接服务器，请输入配对码', true);
                 pairBtn.disabled = false;
+
+                // 不要在这里获取认证码，配对成功后再获取
+                // fetchAuthCode();  // 移除此行
 
                 // Check for saved auth code
                 savedCode = loadAuthCode();
@@ -527,14 +593,12 @@
                     break;
                 case 'status':
                     if (msg.status === 'paired') {
-                        // 保存并显示Bot的IP
+                        // 保存Bot IP
                         if (msg.bot_ip) {
                             botIP = msg.bot_ip;
                             console.log('Connected to Bot IP:', botIP);
-                            updateStatus('已配对 ✓ (Bot IP: ' + botIP + ')', true);
-                        } else {
-                            updateStatus('已配对 ✓', true);
                         }
+
                         pairScreen.classList.add('hidden');
                         chatScreen.classList.add('active');
                         logoutBtn.classList.remove('hidden');
@@ -545,6 +609,9 @@
                             saveAuthCode(codeInput.value);
                             console.log('Auth code saved to localStorage:', codeInput.value);
                         }
+
+                        // 配对成功后，获取并显示当前 Bot 认证码（在 status 位置显示）
+                        fetchAuthCode();
                     } else if (msg.status === 'disconnected') {
                         updateStatus('Bot 已断开连接');
                         chatScreen.classList.remove('active');
@@ -580,8 +647,9 @@
 
             msgDiv.appendChild(bubble);
             msgDiv.appendChild(time);
-            messagesEl.appendChild(msgDiv);
-            messagesEl.scrollTop = messagesEl.scrollHeight;
+
+            // 使用 prepend 添加到前面（配合 column-reverse，新消息视觉上在底部）
+            messagesEl.prepend(msgDiv);
         }
 
         // Send message

@@ -1,6 +1,7 @@
 package server
 
 import (
+	"crypto/md5"
 	"crypto/rand"
 	"encoding/json"
 	"fmt"
@@ -28,6 +29,7 @@ type Client struct {
 	ID         int
 	Type       string // "bot" or "web"
 	Code       string // Auth code (only for bots)
+	BotID      string // Fixed Bot ID from client
 	Conn       *websocket.Conn
 	Send       chan []byte
 	Server     *Server
@@ -83,23 +85,9 @@ func (s *Server) Run() {
 			}
 			s.mu.Unlock()
 
-			// If bot, generate auth code
+			// If bot, wait for Bot ID before generating auth code
 			if client.Type == "bot" {
-				code := generateCode()
-				client.Code = code
-				s.mu.Lock()
-				s.pairCode[code] = client.ID
-				s.mu.Unlock()
-
-				msg := map[string]interface{}{
-					"type":   MessageTypeAuth,
-					"code":   code,
-					"bot_id": client.ID,
-					"ip":     clientIP,
-					"message": "Your auth code",
-				}
-				client.Send <- encodeJSON(msg)
-				log.Printf("[SERVER] Bot #%d auth code: %s", client.ID, code)
+				log.Printf("[SERVER] Bot #%d registered from %s (IP: %s), waiting for Bot ID", client.ID, client.RemoteAddr, clientIP)
 			}
 		case client := <-s.unregister:
 			s.handleUnregister(client)
@@ -301,6 +289,36 @@ func (c *Client) readPump() {
 			break
 		}
 
+		// 处理 Bot 的 register 消息
+		if c.Type == "bot" && c.Code == "" {
+			var msg map[string]interface{}
+			if err := json.Unmarshal(message, &msg); err == nil {
+				if msgType, ok := msg["type"].(string); ok && msgType == "register" {
+					if botID, ok := msg["bot_id"].(string); ok && botID != "" {
+						c.BotID = botID
+						// 基于 Bot ID 生成固定认证码
+						code := generateCodeForBotID(botID)
+						c.Code = code
+
+						c.Server.mu.Lock()
+						c.Server.pairCode[code] = c.ID
+						c.Server.botClient = c
+						c.Server.mu.Unlock()
+
+						authMsg := map[string]interface{}{
+							"type":   MessageTypeAuth,
+							"code":   code,
+							"bot_id": c.ID,
+							"message": "Your auth code",
+						}
+						c.Send <- encodeJSON(authMsg)
+						log.Printf("[SERVER] Bot #%d registered with Bot ID: %s, auth code: %s", c.ID, botID, code)
+						continue
+					}
+				}
+			}
+		}
+
 		// Route to paired client
 		c.Server.RouteMessage(c.ID, message)
 	}
@@ -350,6 +368,26 @@ func generateCode() string {
 	b := make([]byte, 4)
 	rand.Read(b)
 	code := fmt.Sprintf("%08d", (uint32(b[0])<<24|uint32(b[1])<<16|uint32(b[2])<<8|uint32(b[3]))%100000000)
+	return code
+}
+
+// generateCodeForBotID generates a persistent auth code based on bot's ID
+func generateCodeForBotID(botID string) string {
+	// Use MD5 hash of botID to generate consistent code
+	hash := md5.Sum([]byte(botID))
+	// Convert first 4 bytes of hash to a number and format as 8 digits
+	num := uint32(hash[0])<<24 | uint32(hash[1])<<16 | uint32(hash[2])<<8 | uint32(hash[3])
+	code := fmt.Sprintf("%08d", num%100000000)
+	return code
+}
+
+// generateCodeForBot generates a persistent auth code based on bot's IP:port
+func generateCodeForBot(remoteAddr string) string {
+	// Use MD5 hash of remoteAddr to generate consistent code
+	hash := md5.Sum([]byte(remoteAddr))
+	// Convert first 4 bytes of hash to a number and format as 8 digits
+	num := uint32(hash[0])<<24 | uint32(hash[1])<<16 | uint32(hash[2])<<8 | uint32(hash[3])
+	code := fmt.Sprintf("%08d", num%100000000)
 	return code
 }
 

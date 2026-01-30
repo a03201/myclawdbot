@@ -22,6 +22,7 @@ func (h *HTTPServer) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/ws", h.wsServer.HandleWebSocket)
 	mux.HandleFunc("/bot", h.wsServer.HandleBotConnection)
 	mux.HandleFunc("/api/pair", h.handlePair)
+	mux.HandleFunc("/api/auth-code", h.handleAuthCode)
 	mux.HandleFunc("/api/status", h.handleStatus)
 	mux.HandleFunc("/", h.handleIndex)
 	mux.HandleFunc("/health", h.handleHealth)
@@ -74,6 +75,34 @@ func (h *HTTPServer) handleStatus(w http.ResponseWriter, r *http.Request) {
 	}
 
 	json.NewEncoder(w).Encode(status)
+}
+
+func (h *HTTPServer) handleAuthCode(w http.ResponseWriter, r *http.Request) {
+	h.wsServer.mu.RLock()
+	defer h.wsServer.mu.RUnlock()
+
+	if h.wsServer.botClient == nil {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"status":  "error",
+			"message": "No bot connected",
+		})
+		return
+	}
+
+	code := h.wsServer.botClient.Code
+	if code == "" {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"status":  "error",
+			"message": "Bot has no auth code yet",
+		})
+		return
+	}
+
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"status":  "success",
+		"code":    code,
+		"bot_id":  h.wsServer.botClient.ID,
+	})
 }
 
 func (h *HTTPServer) handleHealth(w http.ResponseWriter, r *http.Request) {
